@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PetTask 🐾</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Segoe UI',sans-serif;
+}
+
+body{
+background:linear-gradient(135deg,#74b9ff,#a29bfe);
+min-height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+padding:20px;
+}
+
+.app{
+width:390px;
+background:white;
+border-radius:30px;
+overflow:hidden;
+box-shadow:0 15px 40px rgba(0,0,0,.2);
+}
+
+.header{
+background:#6c5ce7;
+color:white;
+text-align:center;
+padding:20px;
+}
+
+.pet-area{
+text-align:center;
+padding:20px;
+background:#f8f9ff;
+}
+
+#pet{
+font-size:90px;
+animation:saltar 2s infinite;
+}
+
+@keyframes saltar{
+0%,100%{transform:translateY(0);}
+50%{transform:translateY(-10px);}
+}
+
+.dialogo{
+display:inline-block;
+background:white;
+padding:10px 15px;
+border-radius:20px;
+margin-top:10px;
+box-shadow:0 2px 10px rgba(0,0,0,.1);
+font-size:14px;
+}
+
+.barra{
+width:90%;
+height:20px;
+background:#ddd;
+margin:15px auto;
+border-radius:20px;
+overflow:hidden;
+}
+
+#xpBar{
+height:100%;
+width:0%;
+background:#00b894;
+transition:1s;
+}
+
+.stats{
+display:flex;
+justify-content:space-around;
+padding:15px;
+font-weight:bold;
+}
+
+.form{
+padding:15px;
+}
+
+input{
+width:100%;
+padding:12px;
+margin-bottom:10px;
+border:2px solid #ddd;
+border-radius:12px;
+}
+
+button{
+width:100%;
+padding:12px;
+background:#6c5ce7;
+color:white;
+border:none;
+border-radius:12px;
+cursor:pointer;
+}
+
+button:hover{
+background:#5849d1;
+}
+
+ul{
+list-style:none;
+padding:15px;
+}
+
+li{
+background:#f1f2f6;
+padding:12px;
+border-radius:12px;
+margin-bottom:10px;
+}
+
+.titulo{
+font-weight:bold;
+}
+
+.fecha{
+font-size:12px;
+color:gray;
+margin-top:5px;
+}
+
+.check{
+margin-top:10px;
+background:#00b894;
+}
+
+.logro{
+text-align:center;
+padding:10px;
+color:#e17055;
+font-weight:bold;
+}
+
+.nav{
+display:flex;
+justify-content:space-around;
+padding:15px;
+background:#fafafa;
+font-size:22px;
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+<div class="header">
+<h1>🐾 PetTask</h1>
+<p>Tu mascota estudiosa</p>
+</div>
+
+<div class="pet-area">
+
+<div id="pet">🐶</div>
+
+<div class="dialogo" id="dialogo">
+¡Hola! Completa una tarea ⭐
+</div>
+
+<h3>Nivel <span id="nivel">1</span></h3>
+
+<div class="barra">
+<div id="xpBar"></div>
+</div>
+
+</div>
+
+<div class="stats">
+<div>⭐ <span id="xp">0</span></div>
+<div>💰 <span id="coins">0</span></div>
+<div>❤️ <span id="happy">50</span>%</div>
+</div>
+
+<div class="logro" id="logro"></div>
+
+<div class="form">
+<input type="text" id="task" placeholder="Nombre de la tarea">
+<input type="datetime-local" id="fecha">
+<button onclick="agregarTarea()">➕ Agregar tarea</button>
+</div>
+
+<ul id="lista"></ul>
+
+<div class="nav">
+🏠 📚 🏆 🛒 ⚙️
+</div>
+
+</div>
+
+<script>
+
+let xp = 0;
+let nivel = 1;
+let monedas = 0;
+let felicidad = 50;
+let tareasCompletadas = 0;
+
+const mensajes = [
+"📚 ¡Haz una tarea!",
+"⭐ Vamos por otro nivel",
+"❤️ Gracias por cuidarme",
+"🏆 Tú puedes",
+"🍖 Necesito energía",
+"🎉 Excelente trabajo"
+];
+
+if("Notification" in window){
+Notification.requestPermission();
+}
+
+function notificar(texto){
+
+if(Notification.permission === "granted"){
+
+new Notification("🐾 PetTask",{
+body:texto
+});
+
+}
+
+}
+
+function guardarDatos(){
+
+localStorage.setItem("pettask_xp",xp);
+localStorage.setItem("pettask_nivel",nivel);
+localStorage.setItem("pettask_monedas",monedas);
+localStorage.setItem("pettask_felicidad",felicidad);
+localStorage.setItem("pettask_tareas",document.getElementById("lista").innerHTML);
+
+}
+
+function cargarDatos(){
+
+xp = parseInt(localStorage.getItem("pettask_xp")) || 0;
+nivel = parseInt(localStorage.getItem("pettask_nivel")) || 1;
+monedas = parseInt(localStorage.getItem("pettask_monedas")) || 0;
+felicidad = parseInt(localStorage.getItem("pettask_felicidad")) || 50;
+
+document.getElementById("lista").innerHTML =
+localStorage.getItem("pettask_tareas") || "";
+
+actualizar();
+actualizarMascota();
+
+}
+
+function agregarTarea(){
+
+let tarea = document.getElementById("task").value;
+let fecha = document.getElementById("fecha").value;
+
+if(tarea === "" || fecha === ""){
+alert("Completa todos los campos");
+return;
+}
+
+let li = document.createElement("li");
+
+li.innerHTML = `
+<div class="titulo">${tarea}</div>
+<div class="fecha">📅 ${new Date(fecha).toLocaleString()}</div>
+<button class="check" onclick="completar(this)">✔ Completar</button>
+`;
+
+document.getElementById("lista").appendChild(li);
+
+notificar("📚 Nueva tarea agregada");
+
+let tiempoRestante = new Date(fecha) - new Date();
+
+let unaHoraAntes = tiempoRestante - 3600000;
+
+if(unaHoraAntes > 0){
+
+setTimeout(()=>{
+notificar("⏰ Tu tarea '" + tarea + "' vence en 1 hora.");
+},unaHoraAntes);
+
+}
+
+document.getElementById("task").value="";
+document.getElementById("fecha").value="";
+
+guardarDatos();
+
+}
+
+function completar(btn){
+
+btn.parentElement.remove();
+
+xp += 25;
+monedas += 15;
+felicidad += 5;
+tareasCompletadas++;
+
+if(felicidad > 100) felicidad = 100;
+
+if(xp >= nivel * 100){
+
+nivel++;
+
+document.getElementById("logro").innerHTML =
+"🎉 ¡Subiste al nivel " + nivel + "!";
+
+notificar("🏆 ¡Subiste al nivel " + nivel + "!");
+
+actualizarMascota();
+}
+
+if(tareasCompletadas === 5){
+
+document.getElementById("logro").innerHTML =
+"🥇 Logro desbloqueado: 5 tareas completadas";
+
+}
+
+notificar("🎉 Tarea completada");
+
+actualizar();
+guardarDatos();
+
+}
+
+function actualizar(){
+
+document.getElementById("xp").innerText = xp;
+document.getElementById("coins").innerText = monedas;
+document.getElementById("happy").innerText = felicidad;
+document.getElementById("nivel").innerText = nivel;
+
+document.getElementById("xpBar").style.width =
+(xp % 100) + "%";
+
+}
+
+function actualizarMascota(){
+
+const pet = document.getElementById("pet");
+
+if(nivel >= 10){
+pet.textContent = "🐺";
+}
+else if(nivel >= 5){
+pet.textContent = "🦮";
+}
+else if(nivel >= 3){
+pet.textContent = "🐕";
+}
+else{
+pet.textContent = "🐶";
+}
+
+}
+
+setInterval(()=>{
+
+let mensaje =
+mensajes[Math.floor(Math.random()*mensajes.length)];
+
+document.getElementById("dialogo").innerText = mensaje;
+
+},5000);
+
+setInterval(()=>{
+
+felicidad--;
+
+if(felicidad < 0) felicidad = 0;
+
+if(felicidad <= 20){
+
+notificar("❤️ Tu mascota está triste. Completa una tarea.");
+
+}
+
+actualizar();
+guardarDatos();
+
+},60000);
+
+cargarDatos();
+
+</script>
+
+</body>
+</html>
